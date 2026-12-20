@@ -49,7 +49,11 @@
 
 ## 快速开始
 
-### 方式一：源码运行
+### 方式一：下载预编译版本
+
+前往本仓库的 [Releases 页面](https://github.com/SonSp/ArkTools/releases) 下载 `ArkTools-windows-x64.zip` 并解压（或直接下载 `ArkTools.exe`），双击启动后按首次配置窗口提示填入本地路径即可。
+
+### 方式二：源码运行
 
 1. 克隆本仓库：
    ```bash
@@ -62,7 +66,7 @@
    - 配置保存在本地 `settings.json`（已被 `.gitignore` 忽略，不会随 Git 提交）。
    - 也可以参考 [settings.example.json](settings.example.json) 手动编写配置。
 
-### 方式二：打包单文件 `.exe`
+### 方式三：自行打包单文件 `.exe`
 
 先运行一次 `setup.cmd`，然后双击 **`build_exe.cmd`**，产物将输出至 `dist\ArkTools.exe`。
 

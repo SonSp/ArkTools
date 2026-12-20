@@ -1,0 +1,107 @@
+name: Build & Release Windows
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Build single-file ArkTools.exe
+        shell: pwsh
+        run: |
+          pyinstaller `
+            --noconfirm `
+            --clean `
+            --onefile `
+            --windowed `
+            --name ArkTools `
+            --icon "assets\icon.ico" `
+            --collect-all webview `
+            --collect-all clr_loader `
+            --collect-all pythonnet `
+            --collect-submodules uvicorn `
+            --add-data "static;static" `
+            --add-data "assets;assets" `
+            --add-data "settings.example.json;." `
+            app.py
+
+      - name: Package release archive and checksums
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release_pkg | Out-Null
+          Copy-Item "dist\ArkTools.exe" "release_pkg\ArkTools.exe"
+          Copy-Item "README.md" "release_pkg\README.md"
+          Copy-Item "LICENSE" "release_pkg\LICENSE"
+          Copy-Item "settings.example.json" "release_pkg\settings.example.json"
+          Compress-Archive -Path "release_pkg\*" -DestinationPath "dist\ArkTools-windows-x64.zip" -Force
+
+          $lines = @()
+          foreach ($f in @("dist\ArkTools.exe", "dist\ArkTools-windows-x64.zip")) {
+            $h = (Get-FileHash -Algorithm SHA256 $f).Hash.ToLower()
+            $name = Split-Path -Leaf $f
+            $lines += "$h  $name"
+          }
+          $lines | Set-Content -Path "dist\SHA256SUMS.txt" -Encoding ascii
+          Get-Content "dist\SHA256SUMS.txt"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ArkTools-windows-x64
+          path: |
+            dist/ArkTools.exe
+            dist/ArkTools-windows-x64.zip
+            dist/SHA256SUMS.txt
+
+      - name: Create or update GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          $notes = @"
+          ArkTools $env:TAG_NAME Windows 单文件构建版本（PVZ Online 本地离线学习研究桌面控制台工具）。
+
+          ### 包含文件
+          - `ArkTools.exe`：单文件免安装可执行程序
+          - `ArkTools-windows-x64.zip`：包含 `ArkTools.exe`、`README.md`、`LICENSE` 与 `settings.example.json`
+          - `SHA256SUMS.txt`：文件校验值
+
+          ### 使用说明
+          1. 下载 `ArkTools-windows-x64.zip` 并解压（或直接下载 `ArkTools.exe`）。
+          2. 双击 `ArkTools.exe` 启动，首次运行会弹出路径配置窗口，填写本地服务端与客户端目录并保存即可。
+          "@
+
+          $notes | Set-Content -Path "dist\release_notes.md" -Encoding utf8
+
+          gh release view "$env:TAG_NAME" *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload "$env:TAG_NAME" "dist\ArkTools.exe" "dist\ArkTools-windows-x64.zip" "dist\SHA256SUMS.txt" --clobber
+          } else {
+            gh release create "$env:TAG_NAME" "dist\ArkTools.exe" "dist\ArkTools-windows-x64.zip" "dist\SHA256SUMS.txt" `
+              --title "ArkTools $env:TAG_NAME" `
+              --notes-file "dist\release_notes.md"
+          }
