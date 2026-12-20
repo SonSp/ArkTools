@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ArkTools</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="rl-frame">
+    <!-- Minimal Swiss Editorial Top Masthead -->
+    <header class="rl-masthead">
+      <div class="rl-brand">
+        <svg class="rl-emblem" viewBox="0 0 40 40" width="30" height="30" aria-hidden="true">
+          <circle cx="20" cy="20" r="17" fill="none" stroke="#17181B" stroke-width="1.4"/>
+          <ellipse cx="20" cy="20" rx="17" ry="6.5" transform="rotate(-28 20 20)" fill="none" stroke="#E84E24" stroke-width="1.5"/>
+          <circle cx="20" cy="20" r="2.6" fill="#1E56A0"/>
+        </svg>
+        <div class="rl-title">ArkTools</div>
+      </div>
+
+      <div class="rl-telemetry">
+        <div class="tele-cell">
+          <span class="tele-lbl">UTC+8</span>
+          <span class="tele-val mono" id="mission-clock">--:--:--</span>
+        </div>
+        <div class="tele-cell">
+          <span class="tele-lbl">LINK :8443</span>
+          <span class="tele-beacon" id="server-beacon">
+            <i class="beacon-dot"></i>
+            <span id="server-status-text">OFFLINE</span>
+          </span>
+        </div>
+        <div class="tele-cell">
+          <span class="tele-lbl">账号</span>
+          <select id="uid-select" class="rl-select-inline"></select>
+        </div>
+        <div class="tele-cell tele-doc">
+          <span class="tele-lbl">博士档案</span>
+          <span class="tele-val mono" id="doc-badge">等待连接</span>
+        </div>
+      </div>
+
+      <div class="rl-controls">
+        <button class="rl-btn rl-btn-orange" id="btn-oneclick-start">一键启动</button>
+        <button class="rl-btn rl-btn-cobalt" id="btn-start-server">启动服务端</button>
+        <button class="rl-btn rl-btn-line" id="btn-stop-server">停机</button>
+        <button class="rl-btn rl-btn-line" id="btn-launch-client">仅启动游戏 ↗</button>
+        <button class="rl-btn rl-btn-line" id="btn-open-settings" title="路径与端口配置">⚙ 设置</button>
+      </div>
+    </header>
+
+    <!-- Horizontal Vernier Navigation Strip -->
+    <nav class="rl-vernier">
+      <div class="vernier-tabs">
+        <button class="v-tab active" data-tab="dashboard"><span class="v-num">01</span>发射台 <small>LAUNCH</small></button>
+        <button class="v-tab" data-tab="items"><span class="v-num">02</span>样本库 <small>DEPOT</small></button>
+        <button class="v-tab" data-tab="chars"><span class="v-num">03</span>干员档案 <small>PERSONNEL</small></button>
+        <button class="v-tab" data-tab="skins"><span class="v-num">04</span>视觉档案 <small>OUTFITS</small></button>
+        <button class="v-tab" data-tab="gacha"><span class="v-num">05</span>寻访遥测 <small>TELEMETRY</small></button>
+        <button class="v-tab" data-tab="world"><span class="v-num">07</span>卡池与活动 <small>WORLD</small></button>
+        <button class="v-tab" data-tab="backups"><span class="v-num">06</span>磁带归档 <small>TAPES</small></button>
+      </div>
+      <div class="vernier-meta mono">ALT+1..7 // AUTO-BACKUP ON</div>
+    </nav>
+
+    <!-- Main Drafting Workspace -->
+    <main class="rl-stage">
+      <!-- 01. LAUNCHPAD -->
+      <section class="rl-view active" id="tab-dashboard">
+        <div class="split-launch">
+          <div class="launch-left">
+            <div class="rl-card reg-marks">
+              <div class="card-head">
+                <span class="card-code">SPEC-01 // 档案概览</span>
+                <button class="rl-btn rl-btn-xs rl-btn-line" id="btn-refresh-overview">同步</button>
+              </div>
+              <div class="metric-grid">
+                <div class="metric-box">
+                  <div class="m-lbl">至纯源石</div>
+                  <div class="m-val c-orange mono" id="kpi-diamond">--</div>
+                </div>
+                <div class="metric-box">
+                  <div class="m-lbl">合成玉</div>
+                  <div class="m-val c-cobalt mono" id="kpi-shard">--</div>
+                </div>
+                <div class="metric-box">
+                  <div class="m-lbl">龙门币</div>
+                  <div class="m-val mono" id="kpi-gold">--</div>
+                </div>
+                <div class="metric-box">
+                  <div class="m-lbl">干员 / 时装</div>
+                  <div class="m-val mono" id="kpi-roster">--</div>
+                </div>
+                <div class="metric-box">
+                  <div class="m-lbl">绿 / 黄 / 红 凭证</div>
+                  <div class="m-val mono" id="kpi-certs">--</div>
+                </div>
+                <div class="metric-box">
+                  <div class="m-lbl">寻访总计 / 6★</div>
+                  <div class="m-val c-ochre mono" id="kpi-gacha">--</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="rl-card reg-marks">
+              <div class="card-head">
+                <span class="card-code">INJECT-02 // 快捷补给</span>
+                <span class="card-hint">二次确认 + 自动备份</span>
+              </div>
+              <div class="preset-grid">
+                <button class="preset-btn" onclick="quickInject({diamondShard: 10000}, '+10,000 合成玉')">+10,000 合成玉</button>
+                <button class="preset-btn" onclick="quickInject({androidDiamond: 100}, '+100 至纯源石')">+100 至纯源石</button>
+                <button class="preset-btn" onclick="quickInject({gold: 1000000}, '+100万 龙门币')">+100万 龙门币</button>
+                <button class="preset-btn" onclick="quickInject({lggShard: 1000, hggShard: 180}, '+1000绿 / +180黄')">+1000绿 / +180黄</button>
+                <button class="preset-btn" onclick="quickInject({tenGachaTicket: 5, recruitLicense: 20}, '+5十连 / +20公招')">+5 十连 / +20 公招</button>
+                <button class="preset-btn preset-cobalt" onclick="quickInject({ap: 999}, '理智注入 +999')">理智紧急补充 (+999)</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="launch-right">
+            <div class="crt-housing">
+              <div class="crt-bezel-top">
+                <div class="crt-tabs">
+                  <button class="crt-tab active" data-logmode="server">服务端 SERVER</button>
+                  <button class="crt-tab" data-logmode="client">客户端 CLIENT</button>
+                  <button class="crt-tab" data-logmode="split">双栏 SPLIT</button>
+                </div>
+                <div class="crt-tools">
+                  <span class="crt-signal" id="crt-signal">● IDLE</span>
+                  <button class="crt-btn" id="btn-clear-logs">CLEAR</button>
+                </div>
+              </div>
+              <div class="crt-body" id="crt-body">
+                <pre class="crt-screen mono" id="log-server">[LONE-TRAIL] 控制终端就绪。点击上方「启动服务端」以拉起 OpenBachelorS。</pre>
+                <pre class="crt-screen mono hidden" id="log-client">[LONE-TRAIL] 客户端注入器待命。点击「启动游戏」将静默拉起并在此输出日志。</pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02. DEPOT & CURRENCIES -->
+      <section class="rl-view" id="tab-items">
+        <div class="rl-card">
+          <div class="card-head">
+            <span class="card-code">LEDGER-01 // 货币与凭证矩阵</span>
+            <div class="head-actions">
+              <button class="rl-btn rl-btn-cobalt" id="btn-cur-add">增量发放 (+)</button>
+              <button class="rl-btn rl-btn-orange" id="btn-cur-set">覆盖写入 (=)</button>
+            </div>
+          </div>
+          <div class="currency-ledger" id="currency-grid"></div>
+        </div>
+
+        <div class="split-depot">
+          <div class="rl-card depot-catalog">
+            <div class="card-head">
+              <span class="card-code">SPECIMEN-02 // 物资与信物检索</span>
+              <div class="toolbar">
+                <input type="text" id="item-search" placeholder="检索名称或 ID..." />
+                <select id="item-cat">
+                  <option value="">常用物资 (货币/抽卡/材料)</option>
+                  <option value="MATERIAL">养成材料 (不含信物)</option>
+                  <option value="CARD_EXP">作战记录</option>
+                  <option value="VOUCHER_PICK">干员兑换券</option>
+                  <option value="AP_SUPPLY">理智合剂</option>
+                  <option value="TOKEN_6">角色信物 · 6★</option>
+                  <option value="TOKEN_5">角色信物 · 5★</option>
+                  <option value="TOKEN_4">角色信物 · 4★</option>
+                  <option value="TOKEN_1_3">角色信物 · 1~3★</option>
+                </select>
+                <input type="number" id="item-give-count" value="20" min="1" max="99999" style="width:78px" title="默认加入数量" />
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="rl-table">
+                <thead>
+                  <tr>
+                    <th style="width:42px">图标</th>
+                    <th>物资名称</th>
+                    <th>ID</th>
+                    <th>现存</th>
+                    <th style="width:190px">数量 & 调拨</th>
+                  </tr>
+                </thead>
+                <tbody id="items-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <aside class="rl-card depot-manifest">
+            <div class="card-head">
+              <span class="card-code">MANIFEST // 调拨清单</span>
+              <button class="rl-btn rl-btn-xs rl-btn-line" id="btn-clear-manifest">清空</button>
+            </div>
+            <div class="manifest-list" id="manifest-list">
+              <div class="empty-note">从左侧点击「+ 清单」加入多项物资，可在清单内单独修改每项数量</div>
+            </div>
+            <div class="manifest-foot">
+              <button class="rl-btn rl-btn-orange rl-btn-block" id="btn-dispatch-manifest">确认批发出库</button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 03. PERSONNEL -->
+      <section class="rl-view" id="tab-chars">
+        <div class="split-personnel">
+          <div class="rl-card personnel-list">
+            <div class="card-head">
+              <span class="card-code">PERSONNEL-03 // 干员索引</span>
+              <div class="toolbar">
+                <input type="text" id="char-search" placeholder="姓名 / 代号 / ID..." />
+                <select id="char-rarity">
+                  <option value="0">全星级</option>
+                  <option value="6">6★</option>
+                  <option value="5">5★</option>
+                  <option value="4">4★</option>
+                  <option value="3">3★</option>
+                </select>
+                <select id="char-prof">
+                  <option value="">全职业</option>
+                  <option value="PIONEER">先锋</option>
+                  <option value="WARRIOR">近卫</option>
+                  <option value="TANK">重装</option>
+                  <option value="SNIPER">狙击</option>
+                  <option value="CASTER">术师</option>
+                  <option value="MEDIC">医疗</option>
+                  <option value="SUPPORT">辅助</option>
+                  <option value="SPECIAL">特种</option>
+                </select>
+                <label class="rl-check"><input type="checkbox" id="char-unowned" /> 仅未持有</label>
+              </div>
+            </div>
+            <div class="op-grid" id="char-grid"></div>
+          </div>
+
+          <aside class="rl-card personnel-inspector" id="char-inspector">
+            <div class="card-head">
+              <span class="card-code">DOSSIER // 干员检视与编辑</span>
+            </div>
+            <div id="inspector-body" class="inspector-empty">
+              在左侧点选任意干员卡片以查看立绘档案并调整练度。
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 04. OUTFITS -->
+      <section class="rl-view" id="tab-skins">
+        <div class="rl-card">
+          <div class="card-head">
+            <span class="card-code">ARCHIVE-04 // 干员时装目录</span>
+            <div class="toolbar">
+              <input type="text" id="skin-search" placeholder="搜索时装名 / 干员名..." />
+              <select id="skin-owned-filter">
+                <option value="all">全部持有状态</option>
+                <option value="owned">仅看已持有</option>
+                <option value="unowned">仅看未持有</option>
+              </select>
+              <select id="skin-rarity">
+                <option value="0">全星级</option>
+                <option value="6">6★ 干员</option>
+                <option value="5">5★ 干员</option>
+                <option value="4">4★ 干员</option>
+                <option value="3">3★ 干员</option>
+              </select>
+              <select id="skin-group">
+                <option value="">全品牌系列</option>
+              </select>
+              <button class="rl-btn rl-btn-orange" id="btn-unlock-all-skins">全量解锁时装</button>
+            </div>
+          </div>
+          <div class="skin-grid" id="skins-grid"></div>
+        </div>
+      </section>
+
+      <!-- 05. TELEMETRY (GACHA HISTORY) -->
+      <section class="rl-view" id="tab-gacha">
+        <div class="rl-card reg-marks">
+          <div class="card-head">
+            <span class="card-code">PITY GAUGE // 6★ 概率水位标尺</span>
+            <span class="card-hint mono" id="gh-pity-txt">0 / 50+</span>
+          </div>
+          <div class="pity-ruler">
+            <div class="pity-track">
+              <div class="pity-fill" id="gh-pity-fill" style="width:0%"></div>
+              <div class="pity-marker" style="left:50%"><span>50 软保底起点</span></div>
+            </div>
+            <div class="pity-ticks mono">
+              <span>0</span><span>25</span><span>50 (+2%/抽)</span><span>75</span><span>100</span>
+            </div>
+          </div>
+          <div class="metric-grid metric-4" style="margin-top:14px">
+            <div class="metric-box"><div class="m-lbl">总寻访数</div><div class="m-val mono" id="gh-total">0</div></div>
+            <div class="metric-box"><div class="m-lbl">6★ 干员数</div><div class="m-val c-orange mono" id="gh-six">0</div></div>
+            <div class="metric-box"><div class="m-lbl">6★ 综合出率</div><div class="m-val c-cobalt mono" id="gh-rate">0.00%</div></div>
+            <div class="metric-box"><div class="m-lbl">当前已垫</div><div class="m-val c-ochre mono" id="gh-pity">0</div></div>
+          </div>
+        </div>
+
+        <div class="rl-card">
+          <div class="card-head">
+            <span class="card-code">TELEMETRY LOG // 寻访记录清单</span>
+            <div class="toolbar">
+              <select id="gh-pool"><option value="">全部卡池</option></select>
+              <select id="gh-rarity">
+                <option value="">全部星级</option>
+                <option value="TIER_6">6★</option>
+                <option value="TIER_5">5★</option>
+                <option value="TIER_4">4★</option>
+                <option value="TIER_3">3★</option>
+              </select>
+              <button class="rl-btn rl-btn-line" id="btn-refresh-gacha">刷新</button>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="rl-table">
+              <thead>
+                <tr><th>时间 (UTC+8)</th><th>卡池</th><th>星级</th><th>干员</th></tr>
+              </thead>
+              <tbody id="gh-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 07. WORLD: CUSTOM GACHA POOLS & ACTIVITIES -->
+      <section class="rl-view" id="tab-world">
+        <div class="rl-card reg-marks">
+          <div class="card-head">
+            <span class="card-code">WORLD CLOCK // 时空坐标与当前开放状态</span>
+            <div class="head-actions">
+              <span class="mono" id="world-time-label" style="font-weight:700;color:var(--cobalt)">现实时间</span>
+              <button class="rl-btn rl-btn-xs rl-btn-line" id="btn-reset-faketime">恢复现实时间</button>
+            </div>
+          </div>
+          <div class="world-active-bar">
+            <div><span class="m-lbl">当前开放卡池：</span><span id="world-active-pools" class="mono"></span></div>
+            <div style="margin-top:4px"><span class="m-lbl">当前开放活动：</span><span id="world-active-acts" class="mono"></span></div>
+          </div>
+        </div>
+
+        <div class="split-world">
+          <div class="rl-card world-catalog">
+            <div class="card-head">
+              <div class="head-actions">
+                <button class="rl-btn rl-btn-cobalt" id="btn-world-mode-versions">版本打包</button>
+                <button class="rl-btn rl-btn-line" id="btn-world-mode-pools">历届卡池</button>
+                <button class="rl-btn rl-btn-line" id="btn-world-mode-acts">历届活动</button>
+              </div>
+              <div class="toolbar" id="world-ver-filters">
+                <input type="text" id="ver-search" placeholder="搜索版本/活动/干员..." />
+                <select id="ver-year"><option value="">全部年份</option></select>
+              </div>
+              <div class="toolbar hidden" id="world-pool-filters">
+                <input type="text" id="pool-search" placeholder="搜索卡池名 / 干员 / ID..." />
+                <select id="pool-year"><option value="">全部年份</option></select>
+                <select id="pool-rtype"><option value="">全部类型</option></select>
+              </div>
+              <div class="toolbar hidden" id="world-act-filters">
+                <input type="text" id="act-search" placeholder="搜索活动名称 / ID..." />
+                <select id="act-type"><option value="">全部活动类型</option></select>
+              </div>
+            </div>
+            <div class="world-list" id="world-versions-list"></div>
+            <div class="world-list hidden" id="world-pools-list"></div>
+            <div class="world-list hidden" id="world-acts-list"></div>
+          </div>
+
+          <aside class="rl-card world-editor">
+            <div class="card-head">
+              <span class="card-code">UP OVERRIDE // 自建卡池 UP 覆盖</span>
+            </div>
+            <div class="insp-field">
+              <label>目标卡池 ID（可从左侧点「编辑 UP」填入）</label>
+              <input id="up-pool-id" type="text" value="SINGLE_80_0_1" />
+            </div>
+            <div class="insp-field" style="margin-top:8px">
+              <label>6★ UP 总概率占比</label>
+              <select id="up-6-pct">
+                <option value="0.5">50%（标准单UP / 双UP）</option>
+                <option value="0.7">70%（限定池）</option>
+                <option value="1.0">100%（必中 UP 六星）</option>
+              </select>
+            </div>
+            <div class="insp-field" style="margin-top:8px">
+              <label>已选 6★ UP 干员（点击移除）</label>
+              <div class="up-chips" id="up-6-chips"></div>
+              <div style="display:flex;gap:4px;margin-top:4px">
+                <input id="up-6-search" type="text" placeholder="搜索 6★ 干员加入..." style="flex:1" />
+              </div>
+              <div class="up-picker" id="up-6-picker"></div>
+            </div>
+            <div class="insp-field" style="margin-top:8px">
+              <label>已选 5★ UP 干员（点击移除）</label>
+              <div class="up-chips" id="up-5-chips"></div>
+              <div style="display:flex;gap:4px;margin-top:4px">
+                <input id="up-5-search" type="text" placeholder="搜索 5★ 干员加入..." style="flex:1" />
+              </div>
+              <div class="up-picker" id="up-5-picker"></div>
+            </div>
+            <button class="rl-btn rl-btn-orange rl-btn-block" style="margin-top:12px" id="btn-save-pool-up">热更新卡池 UP（免重启）</button>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 06. MAGNETIC TAPES (BACKUPS) -->
+      <section class="rl-view" id="tab-backups">
+        <div class="rl-card reg-marks">
+          <div class="card-head">
+            <span class="card-code">TAPE VAULT-06 // 磁带快照与安全还原</span>
+            <div class="toolbar">
+              <input type="text" id="bak-note" placeholder="输入磁带标签备注（如：抽卡前快照）" style="width:280px" />
+              <button class="rl-btn rl-btn-cobalt" id="btn-create-backup">刻录当前快照</button>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="rl-table">
+              <thead>
+                <tr><th>磁带编号</th><th>刻录时间</th><th>标签备注</th><th>体积</th><th style="width:110px">操作</th></tr>
+              </thead>
+              <tbody id="bak-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- First-Run Setup & Settings Modal -->
+  <div class="rl-modal-backdrop hidden" id="settings-modal">
+    <div class="rl-modal rl-modal-wide reg-marks">
+      <div class="rl-modal-head">
+        <span class="card-code">CONFIG // 首次运行与路径设置</span>
+        <span class="mono modal-step" id="settings-status-tag">SETTINGS</span>
+      </div>
+      <div class="rl-modal-title">配置本地服务端与客户端路径</div>
+      <div class="settings-form">
+        <div class="insp-field">
+          <label>OpenBachelorS 服务端目录 <span class="path-badge" id="badge-srv"></span></label>
+          <input id="cfg-server-dir" type="text" placeholder="例如：D:\Games\OpenBachelorS" />
+        </div>
+        <div class="insp-field">
+          <label>OpenBachelorC 客户端启动器目录 <span class="path-badge" id="badge-cli"></span></label>
+          <input id="cfg-client-dir" type="text" placeholder="例如：D:\Games\OpenBachelorC" />
+        </div>
+        <div class="settings-row-2">
+          <div class="insp-field">
+            <label>客户端启动脚本名</label>
+            <input id="cfg-client-cmd" type="text" placeholder="main_attach_pc_py312.cmd" />
+          </div>
+          <div class="insp-field">
+            <label>服务端端口</label>
+            <input id="cfg-server-port" type="number" min="1" max="65535" value="8443" />
+          </div>
+        </div>
+        <div class="insp-field">
+          <label>可选美术资源目录（ArknightsGameResource） <span class="path-badge" id="badge-asset"></span></label>
+          <input id="cfg-asset-dir" type="text" placeholder="留空不影响功能；填入后自动加载头像/立绘/图标" />
+        </div>
+        <div class="insp-field">
+          <label>默认账号（留空自动取首个存档）</label>
+          <input id="cfg-default-account" type="text" placeholder="留空自动识别 multi_sav/ 下首个账号" />
+        </div>
+      </div>
+      <div class="rl-modal-foot" style="margin-top:14px">
+        <button class="rl-btn rl-btn-line" id="settings-cancel">关闭</button>
+        <button class="rl-btn rl-btn-cobalt" id="settings-save">保存配置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rhine Lab Progressive Confirmation Modal -->
+  <div class="rl-modal-backdrop hidden" id="confirm-modal">
+    <div class="rl-modal reg-marks">
+      <div class="rl-modal-head">
+        <span class="card-code" id="modal-tag">CONFIRM // 二次确认</span>
+        <span class="mono modal-step" id="modal-step-badge">1 / 1</span>
+      </div>
+      <div class="rl-modal-title" id="modal-title">确认执行操作</div>
+      <div class="rl-modal-desc" id="modal-desc"></div>
+      <div class="rl-modal-foot">
+        <button class="rl-btn rl-btn-line" id="modal-cancel">取消</button>
+        <button class="rl-btn rl-btn-orange" id="modal-ok">确认执行</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="rl-toast-host" id="toast-host"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

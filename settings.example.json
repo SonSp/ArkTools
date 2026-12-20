@@ -1,0 +1,11 @@
+{
+  "server_dir": "",
+  "client_dir": "",
+  "client_cmd": "main_attach_pc_py312.cmd",
+  "asset_dir": "",
+  "server_host": "127.0.0.1",
+  "server_port": 8443,
+  "gm_host": "127.0.0.1",
+  "gm_port": 18443,
+  "default_account": ""
+}

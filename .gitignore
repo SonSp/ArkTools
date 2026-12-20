@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.log
+settings.json
+backups/
+dist/
+build/
+*.spec
+.DS_Store
+Thumbs.db
